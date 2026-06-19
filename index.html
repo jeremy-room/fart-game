@@ -1,0 +1,1936 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>슈퍼 방구차 (Super Fart Car)</title>
+    <!-- Google Fonts: Retro Monospace & Gaming Style -->
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0b0c10;
+            --container-bg: rgba(26, 26, 36, 0.85);
+            --primary-neon: #00f0ff;
+            --secondary-neon: #39ff14;
+            --danger-neon: #ff007f;
+            --accent-neon: #ffaa00;
+            --text-color: #e5e9f0;
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --shadow-glow: 0 0 15px rgba(0, 240, 255, 0.3);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            background-image: 
+                radial-gradient(at 20% 20%, rgba(0, 240, 255, 0.1) 0px, transparent 50%),
+                radial-gradient(at 80% 80%, rgba(57, 255, 20, 0.08) 0px, transparent 50%);
+            color: var(--text-color);
+            font-family: 'Orbitron', 'Press Start 2P', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        /* 메인 컨테이너 */
+        #game-container {
+            display: flex;
+            background: var(--container-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6), var(--shadow-glow);
+            backdrop-filter: blur(12px);
+            padding: 20px;
+            gap: 20px;
+            max-width: 1050px;
+            width: 100%;
+            height: 640px;
+            position: relative;
+        }
+
+        /* 왼쪽: 게임 화면 */
+        .canvas-area {
+            position: relative;
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #050508;
+            border-radius: 12px;
+            border: 2px solid rgba(255, 255, 255, 0.05);
+            overflow: hidden;
+            box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.8);
+        }
+
+        #game-canvas {
+            display: block;
+            border-radius: 10px;
+        }
+
+        /* 오른쪽: 대시보드 HUD */
+        .hud-area {
+            width: 280px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            justify-content: space-between;
+        }
+
+        /* 레트로 헤더 */
+        .hud-header {
+            text-align: center;
+            padding-bottom: 10px;
+            border-bottom: 2px dashed rgba(255, 255, 255, 0.1);
+        }
+
+        .hud-header h1 {
+            font-family: 'Press Start 2P', cursive;
+            font-size: 16px;
+            color: var(--primary-neon);
+            text-shadow: 0 0 10px rgba(0, 240, 255, 0.8);
+            letter-spacing: -1px;
+            margin-bottom: 5px;
+        }
+
+        .hud-header p {
+            font-size: 10px;
+            color: var(--secondary-neon);
+            text-shadow: 0 0 5px rgba(57, 255, 20, 0.5);
+            font-family: 'Press Start 2P', cursive;
+        }
+
+        /* 정보 패널 */
+        .info-panel {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--glass-border);
+            border-radius: 10px;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 14px;
+        }
+
+        .info-label {
+            color: #8f9aa9;
+            font-weight: 700;
+            font-size: 11px;
+            text-transform: uppercase;
+        }
+
+        .info-value {
+            font-family: 'Press Start 2P', cursive;
+            font-size: 13px;
+            color: var(--text-color);
+        }
+
+        .info-value.neon-yellow {
+            color: var(--accent-neon);
+            text-shadow: 0 0 5px rgba(255, 170, 0, 0.5);
+        }
+
+        .info-value.neon-blue {
+            color: var(--primary-neon);
+            text-shadow: 0 0 5px rgba(0, 240, 255, 0.5);
+        }
+
+        /* 게이지 바 */
+        .gauge-container {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .gauge-label-wrap {
+            display: flex;
+            justify-content: space-between;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .gauge-bg {
+            height: 16px;
+            background: #151520;
+            border: 1px solid var(--glass-border);
+            border-radius: 8px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .gauge-fill {
+            height: 100%;
+            width: 100%;
+            background: linear-gradient(90deg, var(--secondary-neon), #adff2f);
+            box-shadow: 0 0 10px rgba(57, 255, 20, 0.5);
+            transition: width 0.1s ease, background 0.3s ease;
+        }
+
+        .gauge-fill.warning {
+            background: linear-gradient(90deg, #ffaa00, #ffea00);
+            box-shadow: 0 0 10px rgba(255, 170, 0, 0.5);
+        }
+
+        .gauge-fill.danger {
+            background: linear-gradient(90deg, var(--danger-neon), #ff4d4d);
+            box-shadow: 0 0 10px rgba(255, 0, 127, 0.5);
+            animation: pulse-glow 0.5s infinite alternate;
+        }
+
+        @keyframes pulse-glow {
+            from { opacity: 0.6; }
+            to { opacity: 1; }
+        }
+
+        /* 레이더 미니맵 */
+        .radar-panel {
+            background: #030a05;
+            border: 2px solid var(--secondary-neon);
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 8px;
+            box-shadow: 0 0 15px rgba(57, 255, 20, 0.2);
+            position: relative;
+        }
+
+        .radar-panel::before {
+            content: "RADAR";
+            position: absolute;
+            top: -9px;
+            left: 15px;
+            background: var(--bg-color);
+            padding: 0 6px;
+            font-size: 9px;
+            font-family: 'Press Start 2P', cursive;
+            color: var(--secondary-neon);
+            text-shadow: 0 0 5px rgba(57, 255, 20, 0.8);
+        }
+
+        #radar-canvas {
+            display: block;
+            background: #020603;
+            border-radius: 6px;
+        }
+
+        /* 컨트롤 및 사운드 패널 */
+        .control-panel {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .btn-retro {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--glass-border);
+            color: var(--text-color);
+            padding: 8px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 11px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s ease;
+        }
+
+        .btn-retro:hover {
+            background: rgba(255, 255, 255, 0.12);
+            border-color: var(--primary-neon);
+            box-shadow: 0 0 8px rgba(0, 240, 255, 0.3);
+        }
+
+        .btn-retro.active {
+            border-color: var(--secondary-neon);
+            color: var(--secondary-neon);
+            box-shadow: 0 0 8px rgba(57, 255, 20, 0.3);
+        }
+
+        /* 키 헬퍼 */
+        .key-helper {
+            font-size: 10px;
+            color: #5d6b7c;
+            line-height: 1.4;
+            background: rgba(0,0,0,0.2);
+            padding: 8px;
+            border-radius: 6px;
+            border-left: 2px solid var(--primary-neon);
+        }
+
+        /* 오버레이 화면 스타일 */
+        .overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(5, 5, 8, 0.95);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            border-radius: 20px;
+            padding: 40px;
+            text-align: center;
+            transition: opacity 0.3s ease;
+        }
+
+        .overlay.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .overlay h2 {
+            font-family: 'Press Start 2P', cursive;
+            font-size: 28px;
+            color: var(--primary-neon);
+            text-shadow: 0 0 20px rgba(0, 240, 255, 0.8);
+            margin-bottom: 25px;
+            line-height: 1.4;
+        }
+
+        .overlay p {
+            font-size: 14px;
+            color: #8f9aa9;
+            margin-bottom: 30px;
+            max-width: 450px;
+            line-height: 1.6;
+        }
+
+        .overlay-fart-desc {
+            font-size: 13px;
+            color: var(--secondary-neon) !important;
+            font-weight: 700;
+            background: rgba(57, 255, 20, 0.05);
+            padding: 10px 15px;
+            border-radius: 8px;
+            border: 1px dashed rgba(57, 255, 20, 0.3);
+            margin-top: -15px;
+            margin-bottom: 25px !important;
+        }
+
+        .btn-start {
+            font-family: 'Press Start 2P', cursive;
+            font-size: 16px;
+            background: linear-gradient(135deg, var(--primary-neon), #0072ff);
+            color: #fff;
+            border: none;
+            padding: 15px 40px;
+            border-radius: 30px;
+            cursor: pointer;
+            box-shadow: 0 0 25px rgba(0, 240, 255, 0.6);
+            transition: transform 0.1s ease, box-shadow 0.2s ease;
+            animation: pulse-button 1.5s infinite;
+        }
+
+        .btn-start:hover {
+            box-shadow: 0 0 35px rgba(0, 240, 255, 0.9);
+            transform: scale(1.05);
+        }
+
+        .btn-start:active {
+            transform: scale(0.98);
+        }
+
+        @keyframes pulse-button {
+            0% { box-shadow: 0 0 20px rgba(0, 240, 255, 0.4); }
+            50% { box-shadow: 0 0 35px rgba(0, 240, 255, 0.8); }
+            100% { box-shadow: 0 0 20px rgba(0, 240, 255, 0.4); }
+        }
+
+        /* 목숨 표시 차량 아이콘 */
+        .lives-container {
+            display: flex;
+            gap: 5px;
+        }
+
+        .life-car {
+            width: 18px;
+            height: 12px;
+            background: var(--primary-neon);
+            border-radius: 3px;
+            position: relative;
+            box-shadow: 0 0 5px var(--primary-neon);
+        }
+
+        .life-car::before {
+            content: '';
+            position: absolute;
+            top: 2px;
+            left: -2px;
+            width: 4px;
+            height: 8px;
+            background: #fff;
+            border-radius: 1px;
+        }
+
+        .life-car::after {
+            content: '';
+            position: absolute;
+            right: 2px;
+            top: -2px;
+            width: 14px;
+            height: 2px;
+            background: #111;
+            box-shadow: 0 14px 0 #111;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+        <!-- 왼쪽: 캔버스 게임판 -->
+        <div class="canvas-area">
+            <canvas id="game-canvas" width="700" height="600"></canvas>
+
+            <!-- 시작 화면 오버레이 -->
+            <div id="screen-welcome" class="overlay">
+                <h2>SUPER FART CAR<br><span style="color: var(--secondary-neon); font-size: 18px;">슈퍼 방구차</span></h2>
+                <p>
+                    미로를 종횡무진 누비며 모든 깃발(<span style="color: var(--accent-neon);">🚩</span>)을 획득하세요!<br>
+                    뒤쫓아오는 빨간색 추격차들을 <strong>방구 가스</strong>로 기절시킬 수 있습니다.
+                </p>
+                <p class="overlay-fart-desc">
+                    🔊 스페이스바를 꾹 누르면 리얼한 방구 소리와 함께<br>
+                    추격차를 기절시키는 초록색 방구 가스가 발사됩니다!
+                </p>
+                <button class="btn-start" onclick="startGame()">게임 시작</button>
+            </div>
+
+            <!-- 게임 오버 오버레이 -->
+            <div id="screen-gameover" class="overlay hidden">
+                <h2 style="color: var(--danger-neon); text-shadow: 0 0 20px rgba(255, 0, 127, 0.8);">GAME OVER</h2>
+                <p id="gameover-reason" style="margin-bottom: 20px;">추격 차량과 충돌했습니다!</p>
+                <p style="font-size: 18px; color: #fff; font-family: 'Press Start 2P'; margin-bottom: 30px;">
+                    SCORE: <span id="final-score" style="color: var(--accent-neon);">0</span>
+                </p>
+                <button class="btn-start" onclick="restartGame()" style="background: linear-gradient(135deg, var(--danger-neon), #ff4d4d); box-shadow: 0 0 25px rgba(255, 0, 127, 0.6);">다시 시작</button>
+            </div>
+
+            <!-- 레벨 클리어 오버레이 -->
+            <div id="screen-clear" class="overlay hidden">
+                <h2 style="color: var(--secondary-neon); text-shadow: 0 0 20px rgba(57, 255, 20, 0.8);">STAGE CLEAR!</h2>
+                <p style="margin-bottom: 25px;">모든 깃발을 획득했습니다! 다음 스테이지로 진출합니다.</p>
+                <button class="btn-start" onclick="nextStage()" style="background: linear-gradient(135deg, var(--secondary-neon), #00ff88); box-shadow: 0 0 25px rgba(57, 255, 20, 0.6); color: #050508;">다음 스테이지</button>
+            </div>
+        </div>
+
+        <!-- 오른쪽: 대시보드 HUD -->
+        <div class="hud-area">
+            <div class="hud-header">
+                <h1>RALLY-FART</h1>
+                <p>방구차 2026</p>
+            </div>
+
+            <!-- 정보 스탯 -->
+            <div class="info-panel">
+                <div class="info-row">
+                    <span class="info-label">Score</span>
+                    <span id="stat-score" class="info-value neon-yellow">0</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">High Score</span>
+                    <span id="stat-highscore" class="info-value">0</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Stage</span>
+                    <span id="stat-stage" class="info-value neon-blue">1</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Flags Left</span>
+                    <span id="stat-flags" class="info-value" style="color: #ff3333;">0/0</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Lives</span>
+                    <div id="stat-lives" class="lives-container">
+                        <div class="life-car"></div>
+                        <div class="life-car"></div>
+                        <div class="life-car"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 연료 게이지 -->
+            <div class="info-panel gauge-container">
+                <div class="gauge-label-wrap">
+                    <span class="info-label" style="color: #00f0ff;">Fuel (연료)</span>
+                    <span id="stat-fuel" style="font-family: 'Press Start 2P', monospace; font-size: 10px; color: var(--secondary-neon);">100%</span>
+                </div>
+                <div class="gauge-bg">
+                    <div id="fuel-fill" class="gauge-fill"></div>
+                </div>
+            </div>
+
+            <!-- 레이더 미니맵 -->
+            <div class="radar-panel">
+                <canvas id="radar-canvas" width="180" height="180"></canvas>
+            </div>
+
+            <!-- 하단 컨트롤 & 볼륨 -->
+            <div class="info-panel" style="gap: 10px;">
+                <div class="control-panel">
+                    <button id="btn-sound" class="btn-retro active" onclick="toggleMute()">
+                        🔊 Sound ON
+                    </button>
+                    <button id="btn-pause" class="btn-retro" onclick="togglePause()">
+                        ⏸ Pause
+                    </button>
+                </div>
+                <div class="key-helper">
+                    🎮 <strong>조작법:</strong><br>
+                    • 이동: 방향키 (↑, ↓, ←, →) 또는 WASD<br>
+                    • 방구 발사 (가스): Spacebar 누르기<br>
+                    <span style="color: #ffaa00;">* 방구는 적을 2초간 기절시키지만, 연료를 빠르게 소모합니다!</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- 게임 세팅 및 상수 ---
+        const CANVAS_WIDTH = 700;
+        const CANVAS_HEIGHT = 600;
+        const TILE_SIZE = 64; // 각 타일 크기 (픽셀)
+        
+        // 31x31 격자 미로 맵 정의
+        // 1: 벽 (네온 블루 라인), 0: 도로 (갈 수 있는 곳), 2: 바위 (움직이지 못하는 영구 장애물)
+        const MAP_LAYOUT = [
+            "11111111111111111111111111111111",
+            "10000001000000000000010000000001",
+            "10111101011111111110110111111011",
+            "10100100010000010010000100001001",
+            "10100111110110010011111101101101",
+            "10000000000110000000000001100001",
+            "11110111100111111111011111101111",
+            "10000102100000000000010201000001",
+            "10111100111111011011110011111101",
+            "10000000000001011010000000000001",
+            "11101111111001011010011111110111",
+            "10001000001000000000010000010001",
+            "10101011001111100111110011010101",
+            "10100011000200000002000011000101",
+            "10111011111101111110111111011101",
+            "10000000000001000010000000000001",
+            "10111011111101000010111111011101",
+            "10100011000000002000000011000101",
+            "10101011001111100111110011010101",
+            "10001000001000000000010000010001",
+            "11101111111001011010011111110111",
+            "10000000000001011010000000000001",
+            "10111100111111011011110011111101",
+            "10000102000000000000000201000001",
+            "11110111100111111111011111101111",
+            "10000000000110000000000001100001",
+            "10100111110110010011111101101101",
+            "10100100010000010010000100001001",
+            "10111101011111111110110111111011",
+            "10000001000000000000010000000001",
+            "11111111111111111111111111111111"
+        ];
+        
+        const MAP_ROWS = MAP_LAYOUT.length;
+        const MAP_COLS = MAP_LAYOUT[0].length;
+        const MAP_PIXEL_WIDTH = MAP_COLS * TILE_SIZE;
+        const MAP_PIXEL_HEIGHT = MAP_ROWS * TILE_SIZE;
+
+        // --- 오디오 신디사이저 (Web Audio API) ---
+        let audioCtx = null;
+        let isMuted = false;
+        let bgmInterval = null;
+        let engineOsc = null;
+        let engineGain = null;
+        let currentBgmStep = 0;
+        let isFartSoundPlaying = false;
+        let lastFartSoundTime = 0;
+
+        function initAudio() {
+            if (audioCtx) return;
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            setupEngineSound();
+            startBGM();
+        }
+
+        // 지속 엔진음 설정
+        function setupEngineSound() {
+            if (isMuted || !audioCtx) return;
+            try {
+                engineOsc = audioCtx.createOscillator();
+                engineOsc.type = 'sawtooth';
+                engineOsc.frequency.value = 55; // 저음 웅웅거림
+
+                const filter = audioCtx.createBiquadFilter();
+                filter.type = 'lowpass';
+                filter.frequency.value = 130;
+
+                engineGain = audioCtx.createGain();
+                engineGain.gain.value = 0.05; // 작게 유지
+
+                engineOsc.connect(filter);
+                filter.connect(engineGain);
+                engineGain.connect(audioCtx.destination);
+                engineOsc.start(0);
+            } catch (e) {
+                console.error("엔진음 설정 실패:", e);
+            }
+        }
+
+        function setEngineSpeed(speedRatio) {
+            if (!engineOsc || isMuted || !audioCtx) return;
+            const targetFreq = 50 + speedRatio * 40; // 속도에 따라 피치 상승
+            engineOsc.frequency.setValueAtTime(targetFreq, audioCtx.currentTime);
+        }
+
+        // 뿡뿡 방구 소리 합성 함수
+        function playFartSound() {
+            if (isMuted || !audioCtx) return;
+            const now = audioCtx.currentTime;
+            
+            // 너무 자주 중복 재생되는 것 방지 (0.15초 쿨타임)
+            if (now - lastFartSoundTime < 0.15) return;
+            lastFartSoundTime = now;
+
+            try {
+                // 1. 방구의 펄럭거리고 찢어지는 파형 (Sawtooth + Square)
+                const osc1 = audioCtx.createOscillator();
+                osc1.type = 'sawtooth';
+                // 아주 약간의 주파수 랜덤화로 매번 다른 방구 소리 표현
+                const baseFreq = 95 + Math.random() * 30;
+                osc1.frequency.setValueAtTime(baseFreq, now);
+                // 주파수 급강하 (방구가 나오면서 피치가 떨어짐)
+                osc1.frequency.exponentialRampToValueAtTime(35 + Math.random() * 10, now + 0.35);
+
+                const osc2 = audioCtx.createOscillator();
+                osc2.type = 'square';
+                osc2.frequency.setValueAtTime(baseFreq * 0.8, now);
+                osc2.frequency.exponentialRampToValueAtTime(30 + Math.random() * 5, now + 0.3);
+
+                // 2. 가스가 뿜어져 나오는 쉭- 쉭- 노이즈 버퍼 합성
+                const bufferSize = audioCtx.sampleRate * 0.4;
+                const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) {
+                    data[i] = Math.random() * 2 - 1;
+                }
+                const noise = audioCtx.createBufferSource();
+                noise.buffer = buffer;
+
+                const noiseFilter = audioCtx.createBiquadFilter();
+                noiseFilter.type = 'bandpass';
+                noiseFilter.frequency.setValueAtTime(160, now);
+                noiseFilter.Q.setValueAtTime(4.0, now);
+
+                const noiseGain = audioCtx.createGain();
+                noiseGain.gain.setValueAtTime(0.12, now);
+                noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+
+                // 3. 진폭 변조기 (LFO) - 방구 뀔 때 괄약근의 진동/펄럭거림 표현 (가장 중요!)
+                const oscGain = audioCtx.createGain();
+                oscGain.gain.setValueAtTime(0.3, now);
+
+                const lfo = audioCtx.createOscillator();
+                lfo.type = 'sine';
+                // 18Hz ~ 26Hz 사이의 미세진동으로 웅웅웅 펄럭이는 볼륨 스퍼터링 생성
+                lfo.frequency.setValueAtTime(18 + Math.random() * 8, now);
+
+                const lfoGain = audioCtx.createGain();
+                lfoGain.gain.setValueAtTime(0.25, now); // 진동 폭
+
+                // 연결 관계 설정
+                lfo.connect(lfoGain);
+                lfoGain.connect(oscGain.gain);
+
+                osc1.connect(oscGain);
+                osc2.connect(oscGain);
+
+                // 먹먹하게 들리도록 대역 차단용 저역 통과 필터 (Lowpass Filter)
+                const lowpass = audioCtx.createBiquadFilter();
+                lowpass.type = 'lowpass';
+                lowpass.frequency.setValueAtTime(250, now);
+                lowpass.frequency.exponentialRampToValueAtTime(80, now + 0.38);
+
+                oscGain.connect(lowpass);
+                noise.connect(noiseFilter);
+                noiseFilter.connect(noiseGain);
+                noiseGain.connect(lowpass);
+
+                // 마스터 볼륨 페이드아웃
+                const master = audioCtx.createGain();
+                master.gain.setValueAtTime(1.2, now);
+                master.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
+
+                lowpass.connect(master);
+                master.connect(audioCtx.destination);
+
+                // 오디오 소스 스타트 및 스톱
+                osc1.start(now);
+                osc2.start(now);
+                noise.start(now);
+                lfo.start(now);
+
+                osc1.stop(now + 0.4);
+                osc2.stop(now + 0.4);
+                noise.stop(now + 0.4);
+                lfo.stop(now + 0.4);
+            } catch (e) {
+                console.error("방구 소리 재생 오류:", e);
+            }
+        }
+
+        // 깃발 획득음 (복고풍 8비트 사운드)
+        function playFlagSound(isSpecial = false) {
+            if (isMuted || !audioCtx) return;
+            const now = audioCtx.currentTime;
+            try {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'square';
+
+                if (isSpecial) {
+                    // 스페셜 깃발: 아르페지오 (도-미-솔-도 효과음)
+                    osc.frequency.setValueAtTime(523.25, now); // C5
+                    osc.frequency.setValueAtTime(659.25, now + 0.06); // E5
+                    osc.frequency.setValueAtTime(783.99, now + 0.12); // G5
+                    osc.frequency.setValueAtTime(1046.50, now + 0.18); // C6
+                    gain.gain.setValueAtTime(0.15, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.35);
+                } else {
+                    // 일반 깃발: 삐-삑 단음 2단계
+                    osc.frequency.setValueAtTime(587.33, now); // D5
+                    osc.frequency.setValueAtTime(880.00, now + 0.07); // A5
+                    gain.gain.setValueAtTime(0.12, now);
+                    gain.gain.setValueAtTime(0.12, now + 0.07);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.22);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.25);
+                }
+            } catch (e) {
+                console.error("깃발 획득음 에러:", e);
+            }
+        }
+
+        // 크래시 폭발음 (White Noise + Sine Sweep)
+        function playCrashSound() {
+            if (isMuted || !audioCtx) return;
+            const now = audioCtx.currentTime;
+            try {
+                // 저음 쾅 하는 소리
+                const osc = audioCtx.createOscillator();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(150, now);
+                osc.frequency.exponentialRampToValueAtTime(10, now + 0.6);
+
+                const oscGain = audioCtx.createGain();
+                oscGain.gain.setValueAtTime(0.3, now);
+                oscGain.gain.exponentialRampToValueAtTime(0.01, now + 0.65);
+
+                // 파편 튀는 소리 (노이즈)
+                const bufferSize = audioCtx.sampleRate * 0.7;
+                const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) {
+                    data[i] = Math.random() * 2 - 1;
+                }
+                const noise = audioCtx.createBufferSource();
+                noise.buffer = buffer;
+
+                const filter = audioCtx.createBiquadFilter();
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(300, now);
+
+                const noiseGain = audioCtx.createGain();
+                noiseGain.gain.setValueAtTime(0.25, now);
+                noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
+
+                osc.connect(oscGain);
+                oscGain.connect(audioCtx.destination);
+
+                noise.connect(filter);
+                filter.connect(noiseGain);
+                noiseGain.connect(audioCtx.destination);
+
+                osc.start(now);
+                noise.start(now);
+
+                osc.stop(now + 0.7);
+                noise.stop(now + 0.7);
+            } catch (e) {
+                console.error("크래시 오디오 에러:", e);
+            }
+        }
+
+        // 8비트 복고풍 루핑 BGM 구현 (자체 시퀀서)
+        function startBGM() {
+            if (isMuted || !audioCtx) return;
+            stopBGM();
+
+            // 신나는 방구차 풍의 메이저 펜타토닉 루프 멜로디와 베이스
+            // C, D, E, G, A 계열
+            const melody = [
+                261.63, 293.66, 329.63, 392.00, 329.63, 293.66, 261.63, 0,
+                392.00, 440.00, 523.25, 392.00, 440.00, 392.00, 329.63, 293.66,
+                329.63, 392.00, 440.00, 523.25, 440.00, 392.00, 329.63, 0,
+                293.66, 293.66, 329.63, 261.63, 293.66, 329.63, 392.00, 523.25
+            ];
+
+            const bass = [
+                130.81, 130.81, 164.81, 164.81, 196.00, 196.00, 164.81, 164.81,
+                196.00, 196.00, 220.00, 220.00, 196.00, 196.00, 164.81, 164.81,
+                164.81, 164.81, 220.00, 220.00, 196.00, 196.00, 164.81, 164.81,
+                146.83, 146.83, 196.00, 196.00, 130.81, 196.00, 130.81, 130.81
+            ];
+
+            const tempo = 140; // BPM
+            const stepDuration = 60 / tempo / 2; // 8분음표 기준 시간 (초)
+
+            bgmInterval = setInterval(() => {
+                if (gameState !== 'playing' || isMuted || !audioCtx) return;
+                const now = audioCtx.currentTime;
+
+                // 1. 멜로디 음 재생 (Square Wave)
+                const mFreq = melody[currentBgmStep % melody.length];
+                if (mFreq > 0) {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'triangle'; // 너무 날카롭지 않게 트라이앵글로 주 멜로디
+                    osc.frequency.setValueAtTime(mFreq, now);
+
+                    gain.gain.setValueAtTime(0.04, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + stepDuration - 0.02);
+
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now);
+                    osc.stop(now + stepDuration);
+                }
+
+                // 2. 베이스 음 재생 (Triangle Wave)
+                const bFreq = bass[currentBgmStep % bass.length];
+                if (bFreq > 0) {
+                    const oscB = audioCtx.createOscillator();
+                    const gainB = audioCtx.createGain();
+                    oscB.type = 'sawtooth';
+                    oscB.frequency.setValueAtTime(bFreq, now);
+
+                    // 베이스에 먹먹한 필터 씌우기
+                    const filter = audioCtx.createBiquadFilter();
+                    filter.type = 'lowpass';
+                    filter.frequency.value = 180;
+
+                    gainB.gain.setValueAtTime(0.02, now);
+                    gainB.gain.exponentialRampToValueAtTime(0.001, now + stepDuration * 2 - 0.02);
+
+                    oscB.connect(filter);
+                    filter.connect(gainB);
+                    gainB.connect(audioCtx.destination);
+                    oscB.start(now);
+                    oscB.stop(now + stepDuration * 2);
+                }
+
+                currentBgmStep++;
+            }, stepDuration * 1000);
+        }
+
+        function stopBGM() {
+            if (bgmInterval) {
+                clearInterval(bgmInterval);
+                bgmInterval = null;
+            }
+        }
+
+        function cleanAudio() {
+            stopBGM();
+            if (engineOsc) {
+                try {
+                    engineOsc.stop();
+                } catch(e){}
+                engineOsc = null;
+            }
+        }
+
+        function toggleMute() {
+            isMuted = !isMuted;
+            const btn = document.getElementById('btn-sound');
+            if (isMuted) {
+                btn.innerText = '🔇 Sound OFF';
+                btn.classList.remove('active');
+                cleanAudio();
+            } else {
+                btn.innerText = '🔊 Sound ON';
+                btn.classList.add('active');
+                if (audioCtx) {
+                    if (audioCtx.state === 'suspended') {
+                        audioCtx.resume();
+                    }
+                    setupEngineSound();
+                    startBGM();
+                } else {
+                    initAudio();
+                }
+            }
+        }
+
+        // --- 게임 시스템 물리 및 로직 ---
+        const canvas = document.getElementById('game-canvas');
+        const ctx = canvas.getContext('2d');
+        const radarCanvas = document.getElementById('radar-canvas');
+        const radarCtx = radarCanvas.getContext('2d');
+
+        // 게임 핵심 변수
+        let gameState = 'lobby'; // lobby, playing, paused, gameover, clear
+        let score = 0;
+        let highScore = parseInt(localStorage.getItem('fartcar_highscore')) || 0;
+        let stage = 1;
+        let lives = 3;
+        let fuel = 100;
+        
+        let keys = {};
+        let lastDirection = 'up';
+
+        // 엔티티 정의
+        let player = {
+            x: 0,
+            y: 0,
+            width: 32,
+            height: 32,
+            vx: 0,
+            vy: 0,
+            speed: 3.8,
+            angle: 0,
+            targetAngle: 0,
+            isFarting: false
+        };
+
+        let enemies = [];
+        let flags = [];
+        let rocks = [];
+        let fartClouds = [];
+        let particles = []; // 장식용 이펙트 파티클
+
+        // 방향 벡터 상수
+        const DIR_VECTORS = {
+            'up': { vx: 0, vy: -1, angle: -Math.PI / 2 },
+            'down': { vx: 0, vy: 1, angle: Math.PI / 2 },
+            'left': { vx: -1, vy: 0, angle: Math.PI },
+            'right': { vx: 1, vy: 0, angle: 0 }
+        };
+
+        // 로비에 하이스코어 표시
+        document.getElementById('stat-highscore').innerText = highScore;
+
+        // 키보드 리스너 등록
+        window.addEventListener('keydown', (e) => {
+            if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key)) {
+                e.preventDefault(); // 스크롤 방지
+            }
+            keys[e.key.toLowerCase()] = true;
+            
+            // ESC 또는 P키로 일시정지
+            if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') {
+                if (gameState === 'playing' || gameState === 'paused') {
+                    togglePause();
+                }
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            keys[e.key.toLowerCase()] = false;
+        });
+
+        // 맵 충돌 체크 (단순 바운딩 박스 vs 그리드 타일)
+        function checkWallCollision(x, y, w, h) {
+            // 차는 타일보다 작으므로 모서리 4점을 기반으로 충돌을 체크함
+            const margin = 4;
+            const checkPoints = [
+                { x: x + margin, y: y + margin },
+                { x: x + w - margin, y: y + margin },
+                { x: x + margin, y: y + h - margin },
+                { x: x + w - margin, y: y + h - margin }
+            ];
+
+            for (let pt of checkPoints) {
+                const col = Math.floor(pt.x / TILE_SIZE);
+                const row = Math.floor(pt.y / TILE_SIZE);
+
+                // 미로 맵 영역 밖 체크
+                if (row < 0 || row >= MAP_ROWS || col < 0 || col >= MAP_COLS) {
+                    return true;
+                }
+
+                // 벽(1) 타일인지 체크
+                if (MAP_LAYOUT[row][col] === '1') {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        // 바위 충돌 검사
+        function checkRockCollision(x, y, w, h) {
+            const margin = 4;
+            for (let rock of rocks) {
+                if (x + margin < rock.x + TILE_SIZE - margin &&
+                    x + w - margin > rock.x + margin &&
+                    y + margin < rock.y + TILE_SIZE - margin &&
+                    y + h - margin > rock.y + margin) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        // 플레이어 차량 스폰 및 리셋
+        function resetPlayer() {
+            // 도로(0)에 해당하는 스폰 지점 찾기
+            let found = false;
+            for (let r = 2; r < MAP_ROWS - 2; r++) {
+                for (let c = 2; c < MAP_COLS - 2; c++) {
+                    if (MAP_LAYOUT[r][c] === '0') {
+                        player.x = c * TILE_SIZE + (TILE_SIZE - player.width) / 2;
+                        player.y = r * TILE_SIZE + (TILE_SIZE - player.height) / 2;
+                        found = true;
+                        break;
+                    }
+                }
+                if (found) break;
+            }
+            player.vx = 0;
+            player.vy = 0;
+            player.angle = -Math.PI / 2; // 위를 바라보고 시작
+            player.targetAngle = -Math.PI / 2;
+            player.isFarting = false;
+            lastDirection = 'up';
+        }
+
+        // 바위 장애물 생성
+        function generateRocks() {
+            rocks = [];
+            // 미로 맵 상의 '2' 표시된 부분에 돌 배치
+            for (let r = 0; r < MAP_ROWS; r++) {
+                for (let c = 0; c < MAP_COLS; c++) {
+                    if (MAP_LAYOUT[r][c] === '2') {
+                        rocks.push({
+                            x: c * TILE_SIZE,
+                            y: r * TILE_SIZE
+                        });
+                    }
+                }
+            }
+        }
+
+        // 깃발 무작위 배치
+        function generateFlags() {
+            flags = [];
+            const possiblePositions = [];
+            for (let r = 1; r < MAP_ROWS - 1; r++) {
+                for (let c = 1; c < MAP_COLS - 1; c++) {
+                    // 도로(0)이고 바위가 없는 영역 탐색
+                    if (MAP_LAYOUT[r][c] === '0') {
+                        const x = c * TILE_SIZE;
+                        const y = r * TILE_SIZE;
+                        // 플레이어 스폰 주변 피하기
+                        const dx = x - player.x;
+                        const dy = y - player.y;
+                        const dist = Math.sqrt(dx*dx + dy*dy);
+                        if (dist > 300) {
+                            possiblePositions.push({ x: x + 16, y: y + 16 });
+                        }
+                    }
+                }
+            }
+
+            // 피셔-예이츠 셔플로 위치 섞기
+            for (let i = possiblePositions.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [possiblePositions[i], possiblePositions[j]] = [possiblePositions[j], possiblePositions[i]];
+            }
+
+            // 깃발 개수: 기본 10개
+            const totalFlags = 10;
+            const flagPositions = possiblePositions.slice(0, Math.min(totalFlags, possiblePositions.length));
+            
+            flagPositions.forEach((pos, idx) => {
+                flags.push({
+                    x: pos.x,
+                    y: pos.y,
+                    radius: 12,
+                    isSpecial: idx === 0, // 첫번째 깃발은 스페셜 깃발 (연료 및 점수 보너스)
+                    collected: false
+                });
+            });
+        }
+
+        // 적 차량 생성 및 추격 스펙 설정
+        function generateEnemies() {
+            enemies = [];
+            // 스테이지가 올라갈수록 적 수가 늘어남 (최대 5대)
+            const numEnemies = Math.min(2 + stage, 5);
+            const corners = [
+                { r: 1, c: 1 },
+                { r: 1, c: MAP_COLS - 2 },
+                { r: MAP_ROWS - 2, c: 1 },
+                { r: MAP_ROWS - 2, c: MAP_COLS - 2 }
+            ];
+
+            for (let i = 0; i < numEnemies; i++) {
+                const spawn = corners[i % corners.length];
+                enemies.push({
+                    x: spawn.c * TILE_SIZE + 16,
+                    y: spawn.r * TILE_SIZE + 16,
+                    width: 32,
+                    height: 32,
+                    speed: 2.3 + (stage * 0.15), // 스테이지마다 점진적으로 빨라짐
+                    angle: 0,
+                    targetAngle: 0,
+                    direction: 'down',
+                    lastGridX: spawn.c,
+                    lastGridY: spawn.r,
+                    stunnedTimer: 0, // 방구 가스를 맞으면 생기는 스턴 타이머
+                    vx: 0,
+                    vy: 0
+                });
+            }
+        }
+
+        // 적 AI 업데이트 (방구차의 고유한 교차로 타겟팅 로직)
+        function updateEnemyAI(enemy) {
+            if (enemy.stunnedTimer > 0) {
+                enemy.stunnedTimer--;
+                enemy.vx = 0;
+                enemy.vy = 0;
+                enemy.angle += 0.2; // 뱅글뱅글 도는 애니메이션 효과
+                return;
+            }
+
+            const currentGridX = Math.floor((enemy.x + enemy.width / 2) / TILE_SIZE);
+            const currentGridY = Math.floor((enemy.y + enemy.height / 2) / TILE_SIZE);
+
+            // 격자 중간에 정렬되었을 때만 다음 방향 결정을 수행 (그리드 주행)
+            const offsetX = (enemy.x + enemy.width / 2) % TILE_SIZE;
+            const offsetY = (enemy.y + enemy.height / 2) % TILE_SIZE;
+            
+            // 픽셀이 격자 정가운데 부근(허용오차 내)에 들어섰을 때
+            const tolerance = enemy.speed + 1;
+            if (Math.abs(offsetX - TILE_SIZE/2) < tolerance && Math.abs(offsetY - TILE_SIZE/2) < tolerance) {
+                
+                // 만약 동일한 그리드 칸에서 이미 방향을 정한 경우 패스
+                if (enemy.lastGridX !== currentGridX || enemy.lastGridY !== currentGridY) {
+                    
+                    enemy.lastGridX = currentGridX;
+                    enemy.lastGridY = currentGridY;
+
+                    // 이동 가능한 4방향 조사
+                    const dirs = ['up', 'down', 'left', 'right'];
+                    const validDirs = [];
+
+                    for (let d of dirs) {
+                        // 역주행 역방향 금지 (강제로 막히지 않은 이상 뒤돌아가지 않음)
+                        if ((d === 'up' && enemy.direction === 'down') ||
+                            (d === 'down' && enemy.direction === 'up') ||
+                            (d === 'left' && enemy.direction === 'right') ||
+                            (d === 'right' && enemy.direction === 'left')) {
+                            continue;
+                        }
+
+                        let targetCol = currentGridX;
+                        let targetRow = currentGridY;
+
+                        if (d === 'up') targetRow--;
+                        else if (d === 'down') targetRow++;
+                        else if (d === 'left') targetCol--;
+                        else if (d === 'right') targetCol++;
+
+                        // 벽 충돌 검증
+                        if (targetRow >= 0 && targetRow < MAP_ROWS && targetCol >= 0 && targetCol < MAP_COLS) {
+                            if (MAP_LAYOUT[targetRow][targetCol] !== '1') {
+                                // 바위도 회피 대상
+                                let hitsRock = false;
+                                const checkX = targetCol * TILE_SIZE + 16;
+                                const checkY = targetRow * TILE_SIZE + 16;
+                                for (let r of rocks) {
+                                    if (Math.abs(r.x + TILE_SIZE/2 - checkX) < TILE_SIZE && Math.abs(r.y + TILE_SIZE/2 - checkY) < TILE_SIZE) {
+                                        hitsRock = true;
+                                    }
+                                }
+                                if (!hitsRock) {
+                                    validDirs.push(d);
+                                }
+                            }
+                        }
+                    }
+
+                    // 만약 막다른 길이라서 갈 수 있는 곳이 없으면 후퇴(반대방향) 허용
+                    if (validDirs.length === 0) {
+                        const rev = { 'up': 'down', 'down': 'up', 'left': 'right', 'right': 'left' };
+                        validDirs.push(rev[enemy.direction]);
+                    }
+
+                    // 최적의 경로 결정: 플레이어 차량 위치와 가장 거리가 가까워지는 방향 선택
+                    let bestDir = validDirs[0];
+                    let minDistance = Infinity;
+
+                    for (let d of validDirs) {
+                        let nextCol = currentGridX;
+                        let nextRow = currentGridY;
+
+                        if (d === 'up') nextRow--;
+                        else if (d === 'down') nextRow++;
+                        else if (d === 'left') nextCol--;
+                        else if (d === 'right') nextCol++;
+
+                        const nextPx = nextCol * TILE_SIZE + TILE_SIZE/2;
+                        const nextPy = nextRow * TILE_SIZE + TILE_SIZE/2;
+
+                        const dx = nextPx - (player.x + player.width/2);
+                        const dy = nextPy - (player.y + player.height/2);
+                        const dist = dx*dx + dy*dy;
+
+                        // 10%의 확률로 무작위 경로 선택해서 AI가 지나치게 똑똑하고 단조롭지 않게 분산
+                        if (Math.random() < 0.1 && validDirs.length > 1) {
+                            bestDir = validDirs[Math.floor(Math.random() * validDirs.length)];
+                            break;
+                        }
+
+                        if (dist < minDistance) {
+                            minDistance = dist;
+                            bestDir = d;
+                        }
+                    }
+
+                    // 정가운데 딱 맞춰 정렬시켜 끼임 현상 예방
+                    enemy.x = currentGridX * TILE_SIZE + (TILE_SIZE - enemy.width) / 2;
+                    enemy.y = currentGridY * TILE_SIZE + (TILE_SIZE - enemy.height) / 2;
+                    enemy.direction = bestDir;
+                }
+            }
+
+            // 적 속도 제어
+            const vector = DIR_VECTORS[enemy.direction];
+            enemy.vx = vector.vx * enemy.speed;
+            enemy.vy = vector.vy * enemy.speed;
+            
+            // 타겟 각도 부드럽게 맞추기
+            enemy.targetAngle = vector.angle;
+            
+            // 각도 각 보간
+            let diff = enemy.targetAngle - enemy.angle;
+            while (diff < -Math.PI) diff += Math.PI * 2;
+            while (diff > Math.PI) diff -= Math.PI * 2;
+            enemy.angle += diff * 0.2;
+
+            enemy.x += enemy.vx;
+            enemy.y += enemy.vy;
+        }
+
+        // 방구 연기(가스) 파티클 추가
+        function spawnFartGas() {
+            if (fuel <= 0) return;
+            
+            // 방구 소리 합성음 출력
+            playFartSound();
+
+            // 연료 차감 (방구 발사 시 추가 연료 소모)
+            fuel = Math.max(0, fuel - 1.2);
+            
+            // 자동차 꽁무니 좌표 계산 (각도 기반 반대방향)
+            const tailDistance = 20;
+            const tailX = (player.x + player.width / 2) - Math.cos(player.angle) * tailDistance;
+            const tailY = (player.y + player.height / 2) - Math.sin(player.angle) * tailDistance;
+
+            // 방구 뿜을 때 가스 방울 3~5개 랜덤 생성
+            const gasCount = 3 + Math.floor(Math.random() * 3);
+            for (let i = 0; i < gasCount; i++) {
+                fartClouds.push({
+                    x: tailX + (Math.random() * 16 - 8),
+                    y: tailY + (Math.random() * 16 - 8),
+                    vx: -Math.cos(player.angle) * (1 + Math.random() * 1.5) + (Math.random() * 0.8 - 0.4),
+                    vy: -Math.sin(player.angle) * (1 + Math.random() * 1.5) + (Math.random() * 0.8 - 0.4),
+                    radius: 8 + Math.random() * 8,
+                    maxRadius: 28 + Math.random() * 15,
+                    alpha: 0.9,
+                    color: `hsl(${70 + Math.random() * 40}, ${60 + Math.random() * 30}%, ${40 + Math.random() * 20}%)`, // 노랑색~초록색 독가스 색
+                    life: 140 + Math.floor(Math.random() * 60) // 입자 수명 프레임
+                });
+            }
+        }
+
+        // 일반 데코레이션 입자 (배기 가스, 흙먼지 등)
+        function spawnDustParticle(x, y, color) {
+            particles.push({
+                x: x,
+                y: y,
+                vx: (Math.random() * 1 - 0.5),
+                vy: (Math.random() * 1 - 0.5),
+                radius: 2 + Math.random() * 3,
+                alpha: 0.6,
+                color: color,
+                life: 30 + Math.floor(Math.random() * 20)
+            });
+        }
+
+        // 게임 시작 트리거
+        function startGame() {
+            document.getElementById('screen-welcome').classList.add('hidden');
+            initAudio();
+            gameState = 'playing';
+            
+            score = 0;
+            stage = 1;
+            lives = 3;
+            fuel = 100;
+            
+            initStage();
+        }
+
+        // 새로운 스테이지 초기화
+        function initStage() {
+            resetPlayer();
+            generateRocks();
+            generateFlags();
+            generateEnemies();
+            fartClouds = [];
+            particles = [];
+            fuel = 100;
+            
+            // HUD 표시 업데이트
+            document.getElementById('stat-score').innerText = score;
+            document.getElementById('stat-stage').innerText = stage;
+            updateLivesUI();
+        }
+
+        function updateLivesUI() {
+            const container = document.getElementById('stat-lives');
+            container.innerHTML = '';
+            for (let i = 0; i < lives; i++) {
+                const car = document.createElement('div');
+                car.className = 'life-car';
+                container.appendChild(car);
+            }
+        }
+
+        // 다음 스테이지 진출
+        function nextStage() {
+            document.getElementById('screen-clear').classList.add('hidden');
+            stage++;
+            initStage();
+            gameState = 'playing';
+        }
+
+        // 게임 재시작
+        function restartGame() {
+            document.getElementById('screen-gameover').classList.add('hidden');
+            score = 0;
+            stage = 1;
+            lives = 3;
+            initStage();
+            gameState = 'playing';
+        }
+
+        // 일시정지 제어
+        function togglePause() {
+            if (gameState === 'playing') {
+                gameState = 'paused';
+                document.getElementById('btn-pause').innerText = '▶ Resume';
+                document.getElementById('btn-pause').classList.add('active');
+            } else if (gameState === 'paused') {
+                gameState = 'playing';
+                document.getElementById('btn-pause').innerText = '⏸ Pause';
+                document.getElementById('btn-pause').classList.remove('active');
+            }
+        }
+
+        // 플레이어 차량 물리 연산
+        function updatePlayer() {
+            let nextDir = null;
+
+            // 키 입력에 따라 4방향 전환
+            if (keys['arrowup'] || keys['w']) nextDir = 'up';
+            else if (keys['arrowdown'] || keys['s']) nextDir = 'down';
+            else if (keys['arrowleft'] || keys['a']) nextDir = 'left';
+            else if (keys['arrowright'] || keys['d']) nextDir = 'right';
+
+            // 방향이 입력되었을 때
+            if (nextDir) {
+                // 부드러운 코너링 또는 정렬 체크
+                // 타일 경계에서 턴할 수 있도록 유도
+                lastDirection = nextDir;
+            }
+
+            // 연료 고갈 시 속도 극감
+            let currentSpeed = player.speed;
+            if (fuel <= 0) {
+                currentSpeed = 1.5;
+            }
+
+            const currentVector = DIR_VECTORS[lastDirection];
+            player.vx = currentVector.vx * currentSpeed;
+            player.vy = currentVector.vy * currentSpeed;
+            player.targetAngle = currentVector.angle;
+
+            // 이동 시도 및 벽 충돌 물리 체크
+            const nextX = player.x + player.vx;
+            const nextY = player.y + player.vy;
+
+            // 벽과 바위 충돌 검사
+            let collided = false;
+            
+            // X축 이동 테스트
+            if (!checkWallCollision(nextX, player.y, player.width, player.height) && 
+                !checkRockCollision(nextX, player.y, player.width, player.height)) {
+                player.x = nextX;
+            } else {
+                collided = true;
+            }
+
+            // Y축 이동 테스트
+            if (!checkWallCollision(player.x, nextY, player.width, player.height) && 
+                !checkRockCollision(player.x, nextY, player.width, player.height)) {
+                player.y = nextY;
+            } else {
+                collided = true;
+            }
+
+            // 차 바퀴 흙먼지 소량 생성 (장식 파티클)
+            if ((player.vx !== 0 || player.vy !== 0) && !collided && Math.random() < 0.25) {
+                spawnDustParticle(player.x + 16, player.y + 16, 'rgba(255,255,255,0.15)');
+            }
+
+            // 회전 각도 부드러운 보간 (Interpolation)
+            let diff = player.targetAngle - player.angle;
+            while (diff < -Math.PI) diff += Math.PI * 2;
+            while (diff > Math.PI) diff -= Math.PI * 2;
+            player.angle += diff * 0.25;
+
+            // 소리 속도비 갱신
+            setEngineSpeed(currentSpeed / player.speed);
+
+            // 방구 발사 스페이스바 입력
+            if (keys[' '] && fuel > 0) {
+                // 매 7프레임마다 연기 생성
+                if (Math.floor(Date.now() / 16) % 8 === 0) {
+                    spawnFartGas();
+                }
+            }
+        }
+
+        // 전체 게임 오브젝트 상태 업데이트
+        function update() {
+            if (gameState !== 'playing') return;
+
+            // 1. 연료 소모
+            // 일반 이동 시 0.04 소모, 방구 시 추가 소모
+            let currentFuelBurn = 0.038;
+            if (keys[' '] && fuel > 0) {
+                currentFuelBurn = 0.32; // 방구 뿡뿡 뀔 때는 연료 급속 차감
+            }
+            fuel = Math.max(0, fuel - currentFuelBurn);
+            
+            // 연료 퍼센트 표시 및 게이지 경고 색상 제어
+            const fuelFill = document.getElementById('fuel-fill');
+            const fuelStat = document.getElementById('stat-fuel');
+            fuelFill.style.width = `${fuel}%`;
+            fuelStat.innerText = `${Math.ceil(fuel)}%`;
+            
+            if (fuel > 50) {
+                fuelFill.className = 'gauge-fill';
+                fuelStat.style.color = 'var(--secondary-neon)';
+            } else if (fuel > 20) {
+                fuelFill.className = 'gauge-fill warning';
+                fuelStat.style.color = 'var(--accent-neon)';
+            } else {
+                fuelFill.className = 'gauge-fill danger';
+                fuelStat.style.color = 'var(--danger-neon)';
+            }
+
+            // 2. 플레이어 업데이트
+            updatePlayer();
+
+            // 3. 적 차량 업데이트 & 충돌 판정
+            for (let enemy of enemies) {
+                updateEnemyAI(enemy);
+
+                // 플레이어와 적 차량 간 충돌 체크
+                if (enemy.stunnedTimer === 0) {
+                    const dx = (enemy.x + 16) - (player.x + 16);
+                    const dy = (enemy.y + 16) - (player.y + 16);
+                    const dist = Math.sqrt(dx*dx + dy*dy);
+                    if (dist < 26) {
+                        // 폭사 크래시
+                        handlePlayerCrash();
+                        return;
+                    }
+                }
+            }
+
+            // 4. 방구 가스 클라우드 물리 및 수명 관리
+            for (let i = fartClouds.length - 1; i >= 0; i--) {
+                const cloud = fartClouds[i];
+                cloud.x += cloud.vx;
+                cloud.y += cloud.vy;
+                cloud.vx *= 0.95; // 마찰력으로 감속
+                cloud.vy *= 0.95;
+
+                // 가스 팽창 및 기화
+                if (cloud.radius < cloud.maxRadius) {
+                    cloud.radius += 0.45;
+                }
+                cloud.life--;
+                cloud.alpha = Math.max(0, cloud.life / 180);
+
+                // 수명이 다 된 방구 삭제
+                if (cloud.life <= 0) {
+                    fartClouds.splice(i, 1);
+                    continue;
+                }
+
+                // 적들이 방구 클라우드 범위에 닿았는지 체크 (스턴)
+                for (let enemy of enemies) {
+                    if (enemy.stunnedTimer === 0) {
+                        const edx = (enemy.x + 16) - cloud.x;
+                        const edy = (enemy.y + 16) - cloud.y;
+                        const edist = Math.sqrt(edx*edx + edy*edy);
+                        // 적 차량이 구름 범위 내로 닿았을 때
+                        if (edist < cloud.radius + 12) {
+                            enemy.stunnedTimer = 150; // 2.5초 기절 (60프레임 = 1초)
+                            // 노란색 스턴 이펙트 스폰
+                            for(let k=0; k<8; k++){
+                                spawnDustParticle(enemy.x+16, enemy.y+16, 'var(--accent-neon)');
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 5. 깃발 획득 검사
+            let flagsLeft = 0;
+            for (let flag of flags) {
+                if (!flag.collected) {
+                    flagsLeft++;
+                    const dx = flag.x - (player.x + 16);
+                    const dy = flag.y - (player.y + 16);
+                    const dist = Math.sqrt(dx*dx + dy*dy);
+                    
+                    if (dist < flag.radius + 16) {
+                        flag.collected = true;
+                        flagsLeft--;
+                        
+                        // 깃발 획득 점수 공식 (Rally-X 규칙: 먹을수록 더 많은 점수 누적!)
+                        let point = 100 * stage;
+                        if (flag.isSpecial) {
+                            // 스페셜 깃발은 보너스 연료도 절반 채워줌
+                            point *= 2;
+                            fuel = Math.min(100, fuel + 45);
+                            playFlagSound(true);
+                        } else {
+                            playFlagSound(false);
+                        }
+                        
+                        score += point;
+                        document.getElementById('stat-score').innerText = score;
+                        
+                        // 하이스코어 갱신
+                        if (score > highScore) {
+                            highScore = score;
+                            localStorage.setItem('fartcar_highscore', highScore);
+                            document.getElementById('stat-highscore').innerText = highScore;
+                        }
+
+                        // 이펙트 생성
+                        for(let k=0; k<12; k++){
+                            spawnDustParticle(flag.x, flag.y, flag.isSpecial ? 'var(--primary-neon)' : 'var(--accent-neon)');
+                        }
+                    }
+                }
+            }
+
+            document.getElementById('stat-flags').innerText = `${flags.filter(f => !f.collected).length}/${flags.length}`;
+
+            // 모든 깃발 수집 시 스테이지 클리어
+            if (flagsLeft === 0) {
+                handleStageClear();
+            }
+
+            // 6. 장식용 입자 업데이트
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.life--;
+                p.alpha = p.life / 50;
+                if (p.life <= 0) {
+                    particles.splice(i, 1);
+                }
+            }
+        }
+
+        // 크래시 발생 로직
+        function handlePlayerCrash() {
+            playCrashSound();
+            lives--;
+            updateLivesUI();
+
+            // 스파크 파티클 대량 생성
+            for (let i = 0; i < 40; i++) {
+                particles.push({
+                    x: player.x + 16,
+                    y: player.y + 16,
+                    vx: (Math.random() * 6 - 3),
+                    vy: (Math.random() * 6 - 3),
+                    radius: 3 + Math.random() * 5,
+                    alpha: 1,
+                    color: i % 2 === 0 ? 'var(--danger-neon)' : 'var(--accent-neon)',
+                    life: 40 + Math.floor(Math.random() * 30)
+                });
+            }
+
+            if (lives <= 0) {
+                // 게임 오버
+                gameState = 'gameover';
+                document.getElementById('final-score').innerText = score;
+                document.getElementById('gameover-reason').innerText = "생명이 모두 소진되었습니다!";
+                document.getElementById('screen-gameover').classList.remove('hidden');
+                cleanAudio();
+            } else {
+                // 플레이어 안전 리셋 후 재시작 (일시 정지 상태로 짧게 대기 후 재개)
+                gameState = 'paused';
+                setTimeout(() => {
+                    resetPlayer();
+                    // 적들도 재배치해서 겹치거나 리스폰킬 방지
+                    generateEnemies();
+                    gameState = 'playing';
+                }, 1200);
+            }
+        }
+
+        // 스테이지 클리어 연출
+        function handleStageClear() {
+            gameState = 'clear';
+            document.getElementById('screen-clear').classList.remove('hidden');
+            cleanAudio();
+        }
+
+        // 2D 캔버스 드로잉 시스템
+        function draw() {
+            // 캔버스 기본 지우기
+            ctx.fillStyle = '#050508';
+            ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+
+            // 카메라 위치 계산 (플레이어가 항상 화면 중앙에 위치하도록 함)
+            const cameraX = player.x + player.width / 2 - CANVAS_WIDTH / 2;
+            const cameraY = player.y + player.height / 2 - CANVAS_HEIGHT / 2;
+
+            // 카메라 범위 클램핑 (맵 경계 밖으로 벗어나지 않게)
+            const clampX = Math.max(0, Math.min(MAP_PIXEL_WIDTH - CANVAS_WIDTH, cameraX));
+            const clampY = Math.max(0, Math.min(MAP_PIXEL_HEIGHT - CANVAS_HEIGHT, cameraY));
+
+            ctx.save();
+            // 카메라만큼 역이동하여 로컬 좌표계로 맵 객체들을 그림
+            ctx.translate(-clampX, -clampY);
+
+            // 1. 바둑판 그리드 라인 배경 렌더링
+            ctx.strokeStyle = '#0e0f19';
+            ctx.lineWidth = 1;
+            for (let x = 0; x < MAP_PIXEL_WIDTH; x += TILE_SIZE) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, MAP_PIXEL_HEIGHT);
+                ctx.stroke();
+            }
+            for (let y = 0; y < MAP_PIXEL_HEIGHT; y += TILE_SIZE) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(MAP_PIXEL_WIDTH, y);
+                ctx.stroke();
+            }
+
+            // 2. 미로 벽 타일 렌더링 (세련된 네온 와이어프레임 벽면)
+            for (let r = 0; r < MAP_ROWS; r++) {
+                for (let c = 0; c < MAP_COLS; c++) {
+                    if (MAP_LAYOUT[r][c] === '1') {
+                        // 벽 내부 어두운 사각형 채우기
+                        ctx.fillStyle = '#0f111a';
+                        ctx.fillRect(c * TILE_SIZE, r * TILE_SIZE, TILE_SIZE, TILE_SIZE);
+                        
+                        // 네온 벽 테두리 선
+                        ctx.strokeStyle = 'rgba(0, 240, 255, 0.45)';
+                        ctx.lineWidth = 2;
+                        ctx.strokeRect(c * TILE_SIZE + 1, r * TILE_SIZE + 1, TILE_SIZE - 2, TILE_SIZE - 2);
+
+                        // 벽 모서리에 밝은 블루 광원 포인트
+                        ctx.fillStyle = 'var(--primary-neon)';
+                        ctx.fillRect(c * TILE_SIZE + 2, r * TILE_SIZE + 2, 4, 4);
+                    }
+                }
+            }
+
+            // 3. 바위(장애물) 그리기
+            for (let rock of rocks) {
+                // 바위 몸체 (동글동글한 다각형)
+                ctx.fillStyle = '#4a5568';
+                ctx.beginPath();
+                ctx.arc(rock.x + TILE_SIZE/2, rock.y + TILE_SIZE/2, 18, 0, Math.PI * 2);
+                ctx.fill();
+
+                // 바위 질감 테두리
+                ctx.strokeStyle = '#2d3748';
+                ctx.lineWidth = 3;
+                ctx.stroke();
+
+                // 바위 입체 하이라이트
+                ctx.fillStyle = '#718096';
+                ctx.beginPath();
+                ctx.arc(rock.x + TILE_SIZE/2 - 5, rock.y + TILE_SIZE/2 - 5, 6, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // 4. 깃발 그리기
+            for (let flag of flags) {
+                if (!flag.collected) {
+                    ctx.save();
+                    ctx.translate(flag.x, flag.y);
+                    
+                    // 깃발 깃대
+                    ctx.strokeStyle = '#fff';
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    ctx.moveTo(-5, 12);
+                    ctx.lineTo(-5, -12);
+                    ctx.stroke();
+
+                    // 깃발 펄럭이는 천 (스페셜 깃발은 하늘색/블루네온, 일반 깃발은 노란/주황)
+                    ctx.fillStyle = flag.isSpecial ? 'var(--primary-neon)' : 'var(--accent-neon)';
+                    
+                    // 깃발 천 파도 애니메이션 (펄럭임)
+                    const waveOffset = Math.sin(Date.now() / 150) * 3;
+                    ctx.beginPath();
+                    ctx.moveTo(-5, -12);
+                    ctx.quadraticCurveTo(2, -15 + waveOffset, 12, -9);
+                    ctx.lineTo(12, -1);
+                    ctx.quadraticCurveTo(2, -7 + waveOffset, -5, -4);
+                    ctx.closePath();
+                    ctx.fill();
+
+                    // 깃발 하이라이트 텍스트 'S' (스페셜 깃발 전용)
+                    if (flag.isSpecial) {
+                        ctx.fillStyle = '#000';
+                        ctx.font = 'bold 8px sans-serif';
+                        ctx.fillText('S', 0, -6);
+                    }
+
+                    ctx.restore();
+                }
+            }
+
+            // 5. 방구 가스 구름 그리기 (반투명 파티클)
+            for (let cloud of fartClouds) {
+                ctx.save();
+                ctx.globalAlpha = cloud.alpha;
+                ctx.fillStyle = cloud.color;
+                
+                // 야광 효과 그림자
+                ctx.shadowColor = cloud.color;
+                ctx.shadowBlur = 15;
+
+                ctx.beginPath();
+                ctx.arc(cloud.x, cloud.y, cloud.radius, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+
+            // 6. 플레이어 차량 렌더링
+            ctx.save();
+            ctx.translate(player.x + player.width / 2, player.y + player.height / 2);
+            ctx.rotate(player.angle);
+
+            // 차 바퀴들
+            ctx.fillStyle = '#1a202c';
+            ctx.fillRect(-14, -14, 8, 4); // 앞좌
+            ctx.fillRect(-14, 10, 8, 4);  // 앞우
+            ctx.fillRect(6, -14, 8, 4);   // 뒷좌
+            ctx.fillRect(6, 10, 8, 4);    // 뒷우
+
+            // 메인 스포츠카 외형 바디 (파란색 네온)
+            ctx.fillStyle = 'var(--primary-neon)';
+            ctx.beginPath();
+            ctx.roundRect(-12, -10, 26, 20, 5);
+            ctx.fill();
+
+            // 유리창 (하늘색 반사광)
+            ctx.fillStyle = '#e2e8f0';
+            ctx.fillRect(-2, -7, 7, 14);
+            ctx.fillStyle = '#cbd5e1';
+            ctx.fillRect(-1, -7, 3, 14);
+
+            // 스포일러 (후미 날개)
+            ctx.fillStyle = '#0072ff';
+            ctx.fillRect(8, -12, 4, 24);
+
+            // 보닛 스트라이프 데칼
+            ctx.fillStyle = '#fff';
+            ctx.fillRect(-10, -3, 6, 2);
+            ctx.fillRect(-10, 1, 6, 2);
+
+            // 전면 라이트 (빛이 위를 향함)
+            ctx.fillStyle = '#ffff80';
+            ctx.fillRect(-13, -8, 2, 3);
+            ctx.fillRect(-13, 5, 2, 3);
+
+            ctx.restore();
+
+            // 7. 적 차량 렌더링 (빨간색 분노의 추격카)
+            for (let enemy of enemies) {
+                ctx.save();
+                ctx.translate(enemy.x + enemy.width / 2, enemy.y + enemy.height / 2);
+                ctx.rotate(enemy.angle);
+
+                // 스턴 상태일 때 머리 위 회전 별 그리기
+                if (enemy.stunnedTimer > 0) {
+                    // 별 애니메이션용 회전 변수
+                    const starAngle = Date.now() / 100;
+                    ctx.fillStyle = 'var(--accent-neon)';
+                    ctx.font = '14px sans-serif';
+                    ctx.fillText('💫', Math.cos(starAngle) * 12 - 6, Math.sin(starAngle) * 12 - 14);
+                }
+
+                // 바퀴
+                ctx.fillStyle = '#000';
+                ctx.fillRect(-14, -14, 8, 4);
+                ctx.fillRect(-14, 10, 8, 4);
+                ctx.fillRect(6, -14, 8, 4);
+                ctx.fillRect(6, 10, 8, 4);
+
+                // 차체 (스턴되었을 때는 연한 초록색으로 맛탱이가 간 연출, 아닐 때는 강렬한 빨간색)
+                ctx.fillStyle = enemy.stunnedTimer > 0 ? '#48bb78' : 'var(--danger-neon)';
+                ctx.beginPath();
+                ctx.roundRect(-12, -10, 26, 20, 5);
+                ctx.fill();
+
+                // 유리창 (검은색 틴팅)
+                ctx.fillStyle = '#1a202c';
+                ctx.fillRect(-2, -7, 7, 14);
+
+                // 라이트
+                ctx.fillStyle = enemy.stunnedTimer > 0 ? '#a3f3a3' : '#ff4d4d';
+                ctx.fillRect(-13, -8, 2, 3);
+                ctx.fillRect(-13, 5, 2, 3);
+
+                ctx.restore();
+            }
+
+            // 8. 장식 파티클 그리기
+            for (let p of particles) {
+                ctx.save();
+                ctx.globalAlpha = p.alpha;
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+
+            ctx.restore(); // 카메라 역이동 복구
+
+            // 9. 일시 정지 오버레이 그리기 (캔버스 내부 텍스트 연출)
+            if (gameState === 'paused') {
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.4)';
+                ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+
+                ctx.fillStyle = '#fff';
+                ctx.font = 'bold 36px Orbitron';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('PAUSED', CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2);
+            }
+        }
+
+        // 미니맵 레이더 화면 드로잉
+        function drawRadar() {
+            // 레이더 클리어
+            radarCtx.fillStyle = '#020603';
+            radarCtx.fillRect(0, 0, 180, 180);
+
+            // 레이더 스케일 비율 변환
+            const scaleX = 180 / MAP_PIXEL_WIDTH;
+            const scaleY = 180 / MAP_PIXEL_HEIGHT;
+
+            // 1. 벽 구역 연한 녹색 라인으로 미니 그리기
+            radarCtx.fillStyle = 'rgba(57, 255, 20, 0.12)';
+            for (let r = 0; r < MAP_ROWS; r++) {
+                for (let c = 0; c < MAP_COLS; c++) {
+                    if (MAP_LAYOUT[r][c] === '1') {
+                        radarCtx.fillRect(c * TILE_SIZE * scaleX, r * TILE_SIZE * scaleY, TILE_SIZE * scaleX, TILE_SIZE * scaleY);
+                    }
+                }
+            }
+
+            // 2. 바위 회색 점
+            radarCtx.fillStyle = '#718096';
+            for (let rock of rocks) {
+                radarCtx.fillRect(rock.x * scaleX, rock.y * scaleY, 3, 3);
+            }
+
+            // 3. 남은 깃발들 그리기 (노란색/시안 점 껌뻑임 연출)
+            const blink = Math.floor(Date.now() / 200) % 2 === 0;
+            if (blink) {
+                for (let flag of flags) {
+                    if (!flag.collected) {
+                        radarCtx.fillStyle = flag.isSpecial ? 'var(--primary-neon)' : 'var(--accent-neon)';
+                        radarCtx.beginPath();
+                        radarCtx.arc(flag.x * scaleX, flag.y * scaleY, 2.5, 0, Math.PI * 2);
+                        radarCtx.fill();
+                    }
+                }
+            }
+
+            // 4. 추격 적 차량 그리기 (빨간색 점)
+            radarCtx.fillStyle = 'var(--danger-neon)';
+            for (let enemy of enemies) {
+                radarCtx.fillRect((enemy.x + 16) * scaleX - 1.5, (enemy.y + 16) * scaleY - 1.5, 3, 3);
+            }
+
+            // 5. 플레이어 그리기 (파란색 깜빡이는 원)
+            const pBlink = Math.floor(Date.now() / 150) % 2 === 0;
+            radarCtx.fillStyle = pBlink ? 'var(--primary-neon)' : '#fff';
+            radarCtx.beginPath();
+            radarCtx.arc((player.x + 16) * scaleX, (player.y + 16) * scaleY, 3.5, 0, Math.PI * 2);
+            radarCtx.fill();
+        }
+
+        // 전체 게임 메인 루프
+        function gameLoop() {
+            update();
+            draw();
+            drawRadar();
+            requestAnimationFrame(gameLoop);
+        }
+
+        // 게임 루프 기동
+        requestAnimationFrame(gameLoop);
+
+    </script>
+</body>
+</html>
